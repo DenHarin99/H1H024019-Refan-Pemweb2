@@ -1,7 +1,23 @@
 import axios from 'axios'
 
+// Membaca API yang dipilih dari file .env
+const apiAktif = import.meta.env.VITE_API_AKTIF || 'fiber'
+
+// Daftar alamat API
+const daftarAPI = {
+  laravel: import.meta.env.VITE_API_LARAVEL,
+  fiber: import.meta.env.VITE_API_FIBER,
+}
+
+// Memilih alamat API secara otomatis
+const baseURL = daftarAPI[apiAktif]
+
+if (!baseURL) {
+  throw new Error(`Konfigurasi API "${apiAktif}" tidak ditemukan`)
+}
+
 const klien = axios.create({
-  baseURL: import.meta.env.VITE_API_FIBER,
+  baseURL,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -9,6 +25,7 @@ const klien = axios.create({
   timeout: 10000,
 })
 
+// Menambahkan token autentikasi
 klien.interceptors.request.use((konfigurasi) => {
   const token = sessionStorage.getItem('token')
 
@@ -19,7 +36,7 @@ klien.interceptors.request.use((konfigurasi) => {
   return konfigurasi
 })
 
-
+// Menangani respons error
 klien.interceptors.response.use(
   (respons) => respons,
   (galat) => {
@@ -35,6 +52,5 @@ klien.interceptors.response.use(
     return Promise.reject(galat)
   }
 )
-
 
 export default klien

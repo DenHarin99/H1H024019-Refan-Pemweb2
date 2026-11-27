@@ -10,7 +10,7 @@ import (
 var pemeriksa = validator.New()
 
 // Pola NIM: huruf H kapital diikuti satu atau lebih angka.
-var polaNIM = regexp.MustCompile(`^H[0-9]+$`)
+var polaNIM = regexp.MustCompile(`^H1H[0-9]{6}$`)
 
 func init() {
     err := pemeriksa.RegisterValidation("nim", func(fl validator.FieldLevel) bool {

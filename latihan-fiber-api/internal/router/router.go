@@ -17,7 +17,8 @@ func Daftarkan(app *fiber.App) {
 			"pesan":  "API Fiber aktif",
 		})
 	})
-
+	api.Get("/program-studi", handler.DaftarProgramStudi)
+	
 	api.Post("/auth/registrasi", handler.Registrasi)
 	api.Post("/auth/login", handler.Login)
 

@@ -1,11 +1,13 @@
 import klien from './klien'
 
-
+export const apiAktif = import.meta.env.VITE_API_AKTIF || 'fiber'
 export async function login(email, kataSandi) {
-  const respons = await klien.post('/auth/login', {
-    email: email,
-    kata_sandi: kataSandi,
-  })
+  const dataLogin = {
+    email,
+    [apiAktif === 'laravel' ? 'password' : 'kata_sandi']: kataSandi,
+  }
+
+  const respons = await klien.post('/auth/login', dataLogin)
 
   return respons.data
 }
@@ -22,3 +24,4 @@ export async function logout() {
 
   return respons.data
 }
+
