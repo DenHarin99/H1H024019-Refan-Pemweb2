@@ -1,0 +1,14 @@
+[Unit]
+Description=Fiber API Service
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/fiber-api
+ExecStart=/var/www/fiber-api/api-server
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

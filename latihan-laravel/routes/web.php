@@ -41,7 +41,7 @@ Route::get('/semester/{angka}', function (int $angka){
 Route::get('/data-mahasiswa', [MahasiswaController::class,
 'index'])->name('mahasiswa.index');
 Route::get('/data-mahasiswa/{nim}', [MahasiswaController::class,
-'show'])->name('mahasiswa.show');
+'show'])->name('mahasiswa.data.show');
 
 Route::get('/cari-mahasiswa', [MahasiswaController::class, 'cari']);
 
