@@ -1,40 +1,108 @@
+
 openapi: 3.0.3
+
 info:
   title: API Praktikum Pemrograman Web II
-  description: Layanan pengelolaan data mahasiswa
-  version: 1.0.0
+  description: Dokumentasi API Laravel dan Fiber untuk pengelolaan data mahasiswa
+  version: 1.2.0
+
 servers:
   - url: http://127.0.0.1:8000/api
     description: Server pengembangan Laravel
   - url: http://localhost:3000/api
     description: Server pengembangan Fiber
+
+tags:
+  - name: Status
+  - name: Autentikasi
+  - name: Mahasiswa
+  - name: Program Studi
+
 paths:
+  /status:
+    get:
+      tags:
+        - Status
+      summary: Memeriksa status API Fiber
+      description: Endpoint publik khusus Fiber.
+      responses:
+        '200':
+          description: API Fiber aktif
+
+  /program-studi:
+    get:
+      tags:
+        - Program Studi
+      summary: Menampilkan daftar program studi
+      description: Endpoint publik khusus Fiber.
+      responses:
+        '200':
+          description: Daftar program studi berhasil diambil
+        '500':
+          description: Gagal mengambil data program studi
+
   /mahasiswa:
     get:
+      tags:
+        - Mahasiswa
       summary: Menampilkan daftar mahasiswa
+      description: Memerlukan autentikasi pada Laravel dan Fiber.
       security:
         - bearerAuth: []
       parameters:
         - name: cari
           in: query
+          description: Pencarian mahasiswa berdasarkan kata kunci.
           schema:
             type: string
         - name: angkatan
           in: query
           schema:
             type: integer
+        - name: halaman
+          in: query
+          description: Digunakan oleh Fiber.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
         - name: per_halaman
           in: query
           schema:
             type: integer
             default: 10
+            minimum: 1
+            maximum: 100
+        - name: program_studi_id
+          in: query
+          description: Filter program studi Laravel.
+          schema:
+            type: integer
+        - name: urut
+          in: query
+          description: Kolom pengurutan Laravel.
+          schema:
+            type: string
+            enum: [nama, nim, angkatan, ipk]
+        - name: arah
+          in: query
+          description: Arah pengurutan Laravel.
+          schema:
+            type: string
+            enum: [asc, desc]
       responses:
         '200':
           description: Daftar mahasiswa berhasil diambil
         '401':
           description: Belum terautentikasi
+
     post:
-      summary: Menambah data mahasiswa
+      tags:
+        - Mahasiswa
+      summary: Menambahkan data mahasiswa
+      description: |
+        Laravel memerlukan ability mahasiswa:tulis.
+        Fiber memerlukan peran admin atau dosen.
       security:
         - bearerAuth: []
       requestBody:
@@ -45,30 +113,256 @@ paths:
               $ref: '#/components/schemas/InputMahasiswa'
       responses:
         '201':
-          description: Data berhasil dibuat
+          description: Data mahasiswa berhasil dibuat
+        '400':
+          description: Format body tidak valid
+        '401':
+          description: Belum terautentikasi
+        '403':
+          description: Tidak memiliki hak akses
         '422':
-          description: Data gagal validasi
+          description: Data gagal diproses
+
   /mahasiswa/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID mahasiswa.
+        schema:
+          type: integer
+
     get:
-      summary: Menampilkan satu data mahasiswa
+      tags:
+        - Mahasiswa
+      summary: Menampilkan detail mahasiswa
       security:
         - bearerAuth: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
       responses:
         '200':
-          description: Data ditemukan
+          description: Data mahasiswa ditemukan
+        '401':
+          description: Belum terautentikasi
         '404':
           description: Data tidak ditemukan
+
+    put:
+      tags:
+        - Mahasiswa
+      summary: Memperbarui data mahasiswa
+      description: |
+        Laravel dan Fiber menggunakan metode PUT.
+        Laravel memerlukan ability mahasiswa:tulis.
+        Fiber memerlukan peran admin atau dosen.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMahasiswa'
+      responses:
+        '200':
+          description: Data mahasiswa berhasil diperbarui
+        '400':
+          description: Format body atau ID tidak valid
+        '401':
+          description: Belum terautentikasi
+        '403':
+          description: Tidak memiliki hak akses
+        '404':
+          description: Data tidak ditemukan
+        '422':
+          description: Data gagal diproses
+
+    patch:
+      tags:
+        - Mahasiswa
+      summary: Memperbarui sebagian data mahasiswa
+      description: Endpoint PATCH khusus Laravel.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMahasiswa'
+      responses:
+        '200':
+          description: Data mahasiswa berhasil diperbarui
+        '401':
+          description: Belum terautentikasi
+        '403':
+          description: Tidak memiliki hak akses
+        '404':
+          description: Data tidak ditemukan
+        '422':
+          description: Data gagal validasi
+
+    delete:
+      tags:
+        - Mahasiswa
+      summary: Menghapus data mahasiswa
+      description: |
+        Laravel memerlukan ability mahasiswa:tulis dan peran admin.
+        Fiber hanya mengizinkan peran admin.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data mahasiswa berhasil dihapus
+        '400':
+          description: ID tidak valid
+        '401':
+          description: Belum terautentikasi
+        '403':
+          description: Tidak memiliki hak akses
+        '404':
+          description: Data tidak ditemukan
+
+  /auth/login:
+    post:
+      tags:
+        - Autentikasi
+      summary: Login pengguna
+      description: |
+        Endpoint login Laravel dan Fiber.
+        Laravel menggunakan email dan password.
+        Fiber menggunakan email dan kata_sandi.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/LoginLaravel'
+                - $ref: '#/components/schemas/LoginFiber'
+      responses:
+        '200':
+          description: Login berhasil dan token diterbitkan
+        '401':
+          description: Email atau kata sandi tidak sesuai
+        '422':
+          description: Data login tidak valid
+
+  /auth/register:
+    post:
+      tags:
+        - Autentikasi
+      summary: Registrasi pengguna Laravel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrasiLaravel'
+      responses:
+        '201':
+          description: Registrasi berhasil
+        '422':
+          description: Data tidak valid
+
+  /auth/registrasi:
+    post:
+      tags:
+        - Autentikasi
+      summary: Registrasi pengguna Fiber
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrasiFiber'
+      responses:
+        '201':
+          description: Registrasi berhasil
+        '400':
+          description: Format body tidak valid
+        '422':
+          description: Data tidak valid
+
+  /auth/profil:
+    get:
+      tags:
+        - Autentikasi
+      summary: Menampilkan profil pengguna
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil berhasil diambil
+        '401':
+          description: Belum terautentikasi
+        '404':
+          description: Pengguna tidak ditemukan
+
+  /auth/logout:
+    post:
+      tags:
+        - Autentikasi
+      summary: Logout pengguna
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout berhasil
+        '401':
+          description: Belum terautentikasi
+
+  /auth/logout-semua:
+    post:
+      tags:
+        - Autentikasi
+      summary: Logout semua sesi Laravel
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Seluruh sesi perangkat telah diakhiri
+
+  /auth/password:
+    put:
+      tags:
+        - Autentikasi
+      summary: Mengubah password Laravel
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UbahPassword'
+      responses:
+        '200':
+          description: Password berhasil diubah
+        '422':
+          description: Kata sandi lama tidak sesuai atau data tidak valid
+
+  /auth/segarkan:
+    post:
+      tags:
+        - Autentikasi
+      summary: Menyegarkan token Fiber
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token berhasil diperbarui
+        '401':
+          description: Token atau identitas pengguna tidak valid
+        '500':
+          description: Gagal menerbitkan token baru
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+      bearerFormat: JWT atau Sanctum Token
+
   schemas:
     InputMahasiswa:
       type: object
@@ -84,17 +378,125 @@ components:
           example: 1
         nim:
           type: string
-          example: H1A125001
+          example: H1H024019
         nama:
           type: string
           example: Eko Saputra
         email:
           type: string
           format: email
+          example: eko@example.com
         angkatan:
           type: integer
           example: 2025
         ipk:
           type: number
           format: float
-          example: 3.55
+          minimum: 0
+          maximum: 4
+        aktif:
+          type: boolean
+          default: true
+
+    UpdateMahasiswa:
+      type: object
+      description: |
+        Field dapat dikirim sesuai data yang ingin diperbarui.
+        Pada Fiber, validasi DTO belum diterapkan pada handler PUT.
+      properties:
+        program_studi_id:
+          type: integer
+        nim:
+          type: string
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        angkatan:
+          type: integer
+        ipk:
+          type: number
+          minimum: 0
+          maximum: 4
+        aktif:
+          type: boolean
+
+    LoginLaravel:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    LoginFiber:
+      type: object
+      required:
+        - email
+        - kata_sandi
+      properties:
+        email:
+          type: string
+          format: email
+        kata_sandi:
+          type: string
+
+    RegistrasiLaravel:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - password_confirmation
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          description: Harus mengandung huruf dan angka.
+        password_confirmation:
+          type: string
+
+    RegistrasiFiber:
+      type: object
+      required:
+        - nama
+        - email
+        - kata_sandi
+      properties:
+        nama:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        kata_sandi:
+          type: string
+          minLength: 8
+
+    UbahPassword:
+      type: object
+      required:
+        - password_lama
+        - password_baru
+        - password_baru_confirmation
+      properties:
+        password_lama:
+          type: string
+        password_baru:
+          type: string
+          minLength: 8
+          description: Harus mengandung huruf dan angka.
+        password_baru_confirmation:
+          type: string

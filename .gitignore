@@ -1,0 +1,10 @@
+# Environment Laravel
+latihan-laravel/.env
+latihan-laravel/.env.testing
+
+# Build dan dependency
+latihan-laravel/vendor/
+latihan-laravel/node_modules/
+
+# Binary hasil kompilasi Go
+latihan-fiber-api/api-server
